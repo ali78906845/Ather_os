@@ -1,0 +1,7 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/aether-abi",
+    "crates/aether-boot-proto",
+    "crates/aether-kernel",
+]
