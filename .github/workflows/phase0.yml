@@ -1,0 +1,56 @@
+name: AETHER OS Phase 0
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            xorriso \
+            dosfstools \
+            ovmf \
+            qemu-system-x86
+
+      - name: Install Rust nightly and rust-src
+        run: |
+          rustup toolchain install nightly --component rust-src
+          rustup target add x86_64-unknown-none --toolchain nightly
+
+      - name: Make scripts executable
+        run: chmod +x scripts/*.sh
+
+      - name: Build kernel
+        run: ./scripts/build.sh
+
+      - name: Build ISO
+        run: ./scripts/make-iso.sh
+
+      - name: Verify artifacts
+        run: |
+          ls -lh aether-os-phase0.iso aether-os-phase0.iso.sha256 target/aether-kernel.sha256
+          sha256sum -c aether-os-phase0.iso.sha256
+
+      - name: Upload ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-os-phase0-iso
+          if-no-files-found: error
+          path: |
+            aether-os-phase0.iso
+            aether-os-phase0.iso.sha256
+            target/aether-kernel.sha256
