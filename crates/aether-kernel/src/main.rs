@@ -4,7 +4,10 @@
 use core::arch::global_asm;
 use core::panic::PanicInfo;
 
-global_asm!(include_str!("../../../boot/entry.s"));
+global_asm!(
+    include_str!("../../../boot/entry.s"),
+    options(att_syntax)
+);
 
 #[no_mangle]
 pub extern "C" fn kernel_main() -> ! {
