@@ -4,7 +4,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-./scripts/build.sh
+./build.sh
 
 KERNEL_BIN="target/x86_64-unknown-none/release/aether-kernel"
 ISO_STAGE="target/iso-stage"
