@@ -1,0 +1,61 @@
+name: AETHER OS Phase 0
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-iso:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install host and ISO tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            xorriso \
+            dosfstools \
+            ovmf \
+            qemu-system-x86
+
+      - name: Install Rust nightly and target
+        run: |
+          rustup toolchain install nightly --component rust-src
+          rustup target add x86_64-unknown-none --toolchain nightly
+
+      - name: Ensure scripts are executable
+        run: chmod +x scripts/*.sh
+
+      - name: Host ABI checks and SBOM manifest
+        run: |
+          ./scripts/test-abi.sh
+          ./scripts/sbom-gen.sh
+
+      - name: Build kernel and ISO
+        run: |
+          rustup run nightly ./scripts/build.sh
+          ./scripts/make-iso.sh
+
+      - name: Verify build artifacts
+        run: |
+          ls -lh target/x86_64-unknown-none/release/aether-kernel target/aether-kernel.sha256 sbom/phase0-manifest.json
+          sha256sum -c target/aether-kernel.sha256
+
+      - name: Upload Phase 0 artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: aether-os-phase0
+          if-no-files-found: error
+          path: |
+            target/x86_64-unknown-none/release/aether-kernel
+            target/aether-kernel.sha256
+            sbom/phase0-manifest.json
+            *.iso
