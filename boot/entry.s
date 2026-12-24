@@ -4,8 +4,8 @@
 
 _start:
     cli
-    lea stack_top(%rip), %rsp
-    xor %rbp, %rbp
+    lea rsp, [rip + stack_top]
+    xor rbp, rbp
     call kernel_main
 
 .halt_loop:
